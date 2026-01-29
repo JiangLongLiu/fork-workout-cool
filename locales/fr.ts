@@ -185,7 +185,7 @@ export default {
         description: "Toutes les fonctions essentielles pour s'entraîner",
         features: [
           "Génération d'exercices avec vidéos",
-          "Historique type GitHub de tes séances (6 mois)",
+          "Historique type GitHub de tes séances (illimité)",
           "Partage et reprise de séances (bientôt)",
           "Auto-hébergement possible",
           "Code source disponible",
@@ -205,7 +205,7 @@ export default {
         features: [
           "...tout du plan Gratuit",
           "Pas de publicités",
-          "Historique illimité (vs 6 mois gratuit)",
+          "Historique illimité (toujours illimité)",
           "Suivi des progrès avec statistiques avancées (volume, progression, PR)",
           "Programmes d'entraînement pré-conçus",
           "Chat privé avec un coach 1:1",

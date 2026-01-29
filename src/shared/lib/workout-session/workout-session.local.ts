@@ -1,7 +1,8 @@
 import type { WorkoutSession } from "./types/workout-session";
 
 const STORAGE_KEY = "workoutSessions";
-const MAX_SESSIONS = 10;
+// Unlimited workout history - no limit on stored sessions
+// const MAX_SESSIONS = 10; // Removed: now keeps all sessions
 const CURRENT_SESSION_KEY = "currentWorkoutSessionId";
 
 function getAll(): WorkoutSession[] {
@@ -13,7 +14,8 @@ function getAll(): WorkoutSession[] {
 }
 
 function saveAll(sessions: WorkoutSession[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(-MAX_SESSIONS)));
+  // Save all sessions without limit (unlimited history)
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
 }
 
 function getById(id: string): WorkoutSession | undefined {

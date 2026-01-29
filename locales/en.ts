@@ -184,7 +184,7 @@ export default {
         features: [
           "Exercise generator",
           "Exercises with instructions and videos",
-          "GitHub-style workout history (6 months)",
+          "GitHub-style workout history (unlimited)",
           "Self-hosting capability",
           "Open source code access",
         ],
@@ -203,7 +203,7 @@ export default {
         features: [
           "...all of the free plan",
           "No ads",
-          "Unlimited history (vs 6 months free)",
+          "Unlimited history (always unlimited)",
           "Progress tracking with advanced statistics (volume, progression, PR)",
           "Pre-designed training programs",
           "Private 1:1 chat with a coach",
