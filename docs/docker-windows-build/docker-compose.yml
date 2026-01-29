@@ -1,0 +1,87 @@
+# Windows Docker Compose 配置
+# 用于在 Windows 11 环境下部署 Workout Cool 应用
+# 工作目录：E:\dockers\fork-workout-cool
+
+services:
+  # PostgreSQL 数据库服务
+  postgres:
+    image: postgres:15
+    container_name: workout-cool-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      # 数据持久化到本地目录
+      - E:\dockers\fork-workout-cool\pgdata:/var/lib/postgresql/data
+    environment:
+      # 直接在这里指定环境变量，避免依赖 .env 文件
+      POSTGRES_USER: workout_user
+      POSTGRES_PASSWORD: workout_pass
+      POSTGRES_DB: workout_cool
+      # PostgreSQL 性能优化配置
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workout_user -d workout_cool"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - workout-network
+
+  # Workout Cool 应用服务
+  workout_cool:
+    build:
+      # 上下文目录指向项目根目录（相对于此 compose 文件）
+      context: ../../
+      dockerfile: Dockerfile.windows
+      args:
+        # 构建时使用代理下载依赖
+        HTTP_PROXY: http://host.docker.internal:7890
+        HTTPS_PROXY: http://host.docker.internal:7890
+    container_name: workout-cool-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # 挂载环境配置文件（只读）
+      - E:\dockers\fork-workout-cool\.env:/app/.env:ro
+      # 可选：挂载数据目录用于持久化上传文件等
+      # - E:\dockers\fork-workout-cool\app-data:/app/data
+    environment:
+      # 数据库连接（使用容器内部网络地址）
+      DATABASE_URL: postgresql://workout_user:workout_pass@postgres:5432/workout_cool
+      # 覆盖 .env 中的关键配置
+      NODE_ENV: production
+      PORT: 3000
+      # 样本数据导入控制
+      SEED_SAMPLE_DATA: "true"
+    networks:
+      - workout-network
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+networks:
+  workout-network:
+    driver: bridge
+
+# 说明：
+# 1. 本配置文件位于 docs\docker-windows-build\ 目录
+# 2. 构建上下文指向项目根目录 (../../)
+# 3. 使用 Dockerfile.windows 进行构建
+# 4. 所有数据存储在 E:\dockers\fork-workout-cool\ 目录
+# 5. 代理仅在构建阶段使用，运行时不使用代理
+#
+# 使用方法：
+# cd e:\Qoder_workspace\fork-workout-cool\docs\docker-windows-build
+# docker compose build --no-cache
+# docker compose up -d
+# docker compose logs -f

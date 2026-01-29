@@ -1,0 +1,91 @@
+# Windows Docker Build Configuration
+# 适用于 Windows 11 环境的 Docker 构建配置
+# 支持通过代理下载依赖
+
+# 构建参数 - 代理配置
+ARG HTTP_PROXY=http://host.docker.internal:7890
+ARG HTTPS_PROXY=http://host.docker.internal:7890
+
+# Base stage
+FROM node:20-alpine AS base
+
+WORKDIR /app
+RUN npm install -g pnpm
+
+# Dependencies stage - 配置代理用于下载依赖
+FROM base AS deps
+
+# 引入代理参数
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+
+# 设置环境变量代理
+ENV HTTP_PROXY=${HTTP_PROXY}
+ENV HTTPS_PROXY=${HTTPS_PROXY}
+ENV NO_PROXY=localhost,127.0.0.1
+
+COPY package.json pnpm-lock.yaml ./
+COPY prisma ./prisma
+
+# 配置 pnpm 使用代理
+RUN pnpm config set proxy ${HTTP_PROXY} && \
+    pnpm config set https-proxy ${HTTPS_PROXY} && \
+    pnpm config set strict-ssl false
+
+# 安装依赖
+RUN pnpm install --frozen-lockfile
+
+# 清除代理配置（避免影响后续阶段）
+RUN pnpm config delete proxy && \
+    pnpm config delete https-proxy && \
+    pnpm config delete strict-ssl
+
+# 清除环境变量代理
+ENV HTTP_PROXY=
+ENV HTTPS_PROXY=
+ENV NO_PROXY=
+
+# Build stage
+FROM base AS builder
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/prisma ./prisma
+COPY . .
+
+# 复制 .env.example 作为构建时的配置
+COPY .env.example .env
+
+# 构建应用
+RUN pnpm run build
+
+# Production stage
+FROM base AS runner
+
+WORKDIR /app
+
+# 设置生产环境
+ENV NODE_ENV=production
+
+# 复制必要文件
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/data ./data
+
+# 复制所有脚本文件
+COPY scripts /app/scripts
+RUN chmod +x /app/scripts/setup.sh && \
+    # 转换行尾符为 Unix 格式（防止 Windows 环境下的 CRLF 问题）
+    sed -i 's/\r$//' /app/scripts/setup.sh
+
+# 设置入口点（用于数据库迁移和数据导入）
+ENTRYPOINT ["/bin/sh", "/app/scripts/setup.sh"]
+
+# 暴露端口
+EXPOSE 3000
+ENV PORT=3000
+
+# 启动命令
+CMD ["pnpm", "start"]
